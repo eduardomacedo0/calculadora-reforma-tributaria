@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora da Reforma Tributária · Empresas e contadores</title>
+  <meta name="description" content="Simule preços com CBS e IBS, veja o cronograma da reforma tributária até 2033, entenda o split payment e compare regimes. Para empresários e escritórios de contabilidade.">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f766e'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>%25</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-conteudo">
+      <div class="marca">
+        <div class="marca-icone" aria-hidden="true">%</div>
+        <div>
+          <h1>Calculadora da Reforma Tributária</h1>
+          <p class="subtitulo">Preços, prazos e o que muda para a sua empresa, em linguagem simples</p>
+        </div>
+      </div>
+      <div class="topo-direita">
+        <div id="status-api" class="status-api carregando" title="Situação da API de cálculo">
+          <span class="ponto"></span><span class="texto">Conectando…</span>
+        </div>
+        <button type="button" class="botao fantasma" id="btn-perfil" hidden></button>
+        <label class="chave" title="Mostra códigos, classificações e o detalhamento de cada imposto">
+          <input type="checkbox" id="chk-tecnico">
+          <span class="chave-trilho" aria-hidden="true"><span class="chave-bola"></span></span>
+          <span>Detalhes técnicos</span>
+        </label>
+      </div>
+    </div>
+    <nav class="abas" role="tablist" aria-label="Áreas da calculadora">
+      <button class="aba ativa" data-aba="inicio" role="tab">Início</button>
+      <button class="aba" data-aba="simular" role="tab">Simular preço</button>
+      <button class="aba" data-aba="cronograma" role="tab">Cronograma</button>
+      <button class="aba" data-aba="guia" role="tab">O que fazer</button>
+      <button class="aba" data-aba="comparar" role="tab">Comparar regimes</button>
+      <button class="aba" data-aba="consultar" role="tab">Pesquisar</button>
+      <button class="aba" data-aba="historico" role="tab">Minhas simulações <span id="contador-historico" class="contador" hidden>0</span></button>
+      <button class="aba" data-aba="entenda" role="tab">Como funciona</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Início, Cronograma, O que fazer e Comparar são montados pelo guia.js com os textos do conteudo.js -->
+    <section id="aba-inicio" class="painel ativo"></section>
+    <section id="aba-cronograma" class="painel"></section>
+    <section id="aba-guia" class="painel"></section>
+    <section id="aba-comparar" class="painel"></section>
+
+    <!-- ===================== SIMULAR ===================== -->
+    <section id="aba-simular" class="painel">
+      <div class="grade-simular">
+        <div class="coluna-form">
+
+          <div class="cartao">
+            <h2><span class="passo">1</span> Sobre a empresa e a venda</h2>
+            <div class="campos campos-2 so-contador campos-escritorio">
+              <label>Cliente
+                <input type="text" id="op-cliente" list="lista-clientes" autocomplete="off" placeholder="Nome do cliente">
+              </label>
+              <label>Seu escritório (aparece no relatório)
+                <input type="text" id="op-escritorio" autocomplete="organization" placeholder="Nome do escritório">
+              </label>
+            </div>
+            <datalist id="lista-clientes"></datalist>
+            <label class="campo-regime">Regime da empresa
+              <select id="op-regime"></select>
+            </label>
+            <p id="aviso-regime" class="aviso" hidden></p>
+            <div class="rotulo-campo rotulo-ano">Ano da venda</div>
+            <div id="anos" class="anos" role="radiogroup" aria-label="Ano da venda"></div>
+            <p id="fase-info" class="fase-info"></p>
+            <div class="campos campos-2">
+              <label>Estado
+                <select id="op-uf"></select>
+              </label>
+              <label>Cidade
+                <select id="op-municipio"></select>
+              </label>
+            </div>
+            <div class="campos campos-2 so-tecnico bloco-tecnico">
+              <label>Data exata do fato gerador
+                <input type="date" id="op-data">
+              </label>
+              <label>Documento fiscal
+                <select id="op-doc">
+                  <option value="">Não informar</option>
+                  <option value="55">NF-e (venda de mercadoria)</option>
+                  <option value="65">NFC-e (venda ao consumidor)</option>
+                  <option value="91">NFS-e (prestação de serviço)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="cartao">
+            <h2><span class="passo">2</span> Impostos usados na conta</h2>
+            <div id="resumo-aliquotas" class="resumo-aliquotas"></div>
+            <button type="button" class="botao-link" id="btn-ajustar-aliquotas" hidden>Ajustar porcentagens</button>
+            <div id="painel-aliquotas" hidden>
+              <div class="cenarios">
+                <button type="button" class="botao-chip" data-cenario="ano">Padrão para o ano<br><small id="cenario-ano-desc"></small></button>
+                <button type="button" class="botao-chip" data-cenario="pleno">Reforma completa (2033)<br><small>CBS 9,21% · IBS 18,7% (estimativa)</small></button>
+                <button type="button" class="botao-chip" data-cenario="teto">Limite previsto em lei<br><small>26,5% no total (CBS 8,8% · IBS 17,7%)</small></button>
+              </div>
+              <div class="campos campos-3">
+                <label>Imposto federal (CBS) %
+                  <input type="number" id="aliq-cbs" min="0" max="100" step="0.01">
+                </label>
+                <label>Imposto estadual (IBS) %
+                  <input type="number" id="aliq-ibs-uf" min="0" max="100" step="0.01">
+                </label>
+                <label>Imposto municipal (IBS) %
+                  <input type="number" id="aliq-ibs-mun" min="0" max="100" step="0.01">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="cartao">
+            <div class="cartao-titulo-acoes">
+              <h2><span class="passo">3</span> O que você vende?</h2>
+              <button type="button" class="botao-link" id="btn-exemplo">Ver um exemplo</button>
+            </div>
+            <div class="busca-principal autocompletar">
+              <span class="lupa" aria-hidden="true">🔎</span>
+              <input type="search" id="busca-produto" autocomplete="off"
+                placeholder="Digite o nome do produto ou serviço (ex.: camiseta, arroz, corte de cabelo)">
+              <ul class="sugestoes sugestoes-grandes" hidden></ul>
+            </div>
+            <p class="dica pequeno" id="dica-busca">Escreva do jeito que você chama o produto. O sistema encontra o código oficial para você.</p>
+            <div id="lista-itens" class="lista-itens"></div>
+            <details id="bloco-lote" class="bloco-lote">
+              <summary>Tem vários itens? Cole uma lista</summary>
+              <p class="dica pequeno">Um item por linha: <strong>nome; código; preço</strong>. O código é opcional. No fim da linha, escreva <strong>cobrar</strong> se o preço já é o que o cliente paga. Também dá para copiar e colar do Excel.</p>
+              <textarea id="texto-lote" rows="5" aria-label="Lista de itens" placeholder="Camiseta de algodão; 61091000; 50,00&#10;Arroz 5 kg; 30,00&#10;Corte de cabelo; 45,00; cobrar"></textarea>
+              <div class="acoes-resultado"><button type="button" class="botao secundario" id="btn-lote">Adicionar itens</button></div>
+              <p id="resultado-lote" class="dica pequeno" role="status"></p>
+            </details>
+          </div>
+
+          <div class="barra-calcular">
+            <button type="button" class="botao primario grande" id="btn-calcular">Calcular</button>
+            <button type="button" class="botao-link" id="btn-limpar">Começar de novo</button>
+          </div>
+        </div>
+
+        <div class="coluna-resultado" id="resultado"></div>
+      </div>
+    </section>
+
+    <!-- ===================== HISTÓRICO ===================== -->
+    <section id="aba-historico" class="painel">
+      <div class="cartao">
+        <h2>Minhas simulações</h2>
+        <p class="dica">Ficam guardadas só neste aparelho, neste navegador. Se você limpar os dados do navegador, elas somem.</p>
+        <label id="campo-filtro-cliente" class="filtro-cliente" hidden>Cliente
+          <select id="filtro-cliente"></select>
+        </label>
+        <div id="lista-historico"></div>
+      </div>
+    </section>
+
+    <!-- ===================== PESQUISAR ===================== -->
+    <section id="aba-consultar" class="painel">
+      <div class="grade-consulta">
+        <div class="cartao">
+          <h2>Pesquisar produto ou serviço</h2>
+          <p class="dica">Descubra o código oficial (NCM ou NBS) do que você vende e se ele tem imposto reduzido.</p>
+          <div class="seletor-modo so-tecnico" role="radiogroup">
+            <label><input type="radio" name="modo-consulta" value="produto" checked> Produto ou serviço</label>
+            <label><input type="radio" name="modo-consulta" value="class"> Classificação tributária (cClassTrib)</label>
+          </div>
+          <div class="busca-principal">
+            <span class="lupa" aria-hidden="true">🔎</span>
+            <input type="search" id="busca-consulta" placeholder="Ex.: camiseta, celular, aula de inglês, 6109…" autocomplete="off">
+          </div>
+          <ul id="resultados-consulta" class="resultados-consulta"></ul>
+        </div>
+        <div class="cartao" id="detalhe-consulta">
+          <p class="dica">Escolha um resultado para ver os detalhes.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== COMO FUNCIONA ===================== -->
+    <section id="aba-entenda" class="painel">
+      <div class="conteudo-texto">
+        <div class="cartao">
+          <h2>A reforma em um minuto</h2>
+          <p>Hoje existem cinco impostos sobre o que você vende: <strong>PIS, Cofins, IPI, ICMS e ISS</strong>. Eles vão ser trocados aos poucos por <strong>dois impostos principais</strong>:</p>
+          <div class="troca-tributos">
+            <div class="sai"><h4>Saem</h4><ul><li>PIS e Cofins</li><li>IPI (na maioria dos casos)</li><li>ICMS (do estado)</li><li>ISS (da prefeitura)</li></ul></div>
+            <div class="seta" aria-hidden="true">→</div>
+            <div class="entra"><h4>Entram</h4><ul><li><strong>CBS</strong>: imposto federal</li><li><strong>IBS</strong>: imposto do estado e da cidade</li><li>e, para poucos produtos (bebida, cigarro, carro…), o <strong>Imposto Seletivo</strong></li></ul></div>
+          </div>
+          <p class="destaque-texto">A grande diferença: o imposto novo é <strong>somado ao preço</strong>, como os 10% de serviço na conta do restaurante. Em 2027 ele é de 10,5%: se você quer receber R$ 100, o cliente paga R$ 110,50, e os R$ 10,50 vão para o governo.</p>
+          <p class="dica">Isso vale para o Lucro Presumido, o Lucro Real e o Simples híbrido. No MEI e no Simples puro, o imposto continua dentro da guia mensal. <button type="button" class="botao-link" data-ir="cronograma">Ver o que muda em cada ano</button></p>
+        </div>
+
+        <div class="cartao">
+          <h2>Como o crédito funciona</h2>
+          <p>Cada empresa paga imposto só sobre o que ela acrescentou. O que já foi pago nas compras é descontado. Exemplo com os 10,5% de 2027:</p>
+          <div class="tabela-wrap">
+            <table>
+              <thead><tr><th>Quem</th><th>O que faz</th><th>Imposto da venda</th><th>Crédito da compra</th><th>Paga</th></tr></thead>
+              <tbody>
+                <tr><td>Fábrica</td><td>Vende por R$ 100 para a loja</td><td>R$ 10,50</td><td>R$ 0,00</td><td>R$ 10,50</td></tr>
+                <tr><td>Loja</td><td>Vende por R$ 160 para o cliente</td><td>R$ 16,80</td><td>R$ 10,50</td><td>R$ 6,30</td></tr>
+              </tbody>
+              <tfoot><tr><td>Total</td><td></td><td></td><td></td><td>R$ 16,80</td></tr></tfoot>
+            </table>
+          </div>
+          <p class="dica" style="margin-top:.8rem">O governo recebe R$ 16,80, que é 10,5% do preço final. Para ter o crédito, a loja precisa da nota fiscal e de que a fábrica tenha pago o imposto. Salário e compras sem nota não geram crédito.</p>
+        </div>
+
+        <div class="cartao">
+          <h2>Quem paga menos</h2>
+          <div class="tabela-wrap">
+            <table>
+              <thead><tr><th>Desconto</th><th>Exemplos</th><th>Fica em 2027</th></tr></thead>
+              <tbody>
+                <tr><td>100% (zero)</td><td>Cesta básica nacional, hortifrúti e ovos, alguns medicamentos</td><td>0%</td></tr>
+                <tr><td>60%</td><td>Saúde, educação, outros alimentos, higiene e limpeza, insumos do campo</td><td>4,2%</td></tr>
+                <tr><td>30%</td><td>Profissões com conselho: advocacia, contabilidade, engenharia, arquitetura</td><td>7,35%</td></tr>
+                <tr><td>Sem desconto</td><td>Todo o resto</td><td>10,5%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="dica" style="margin-top:.8rem">Cada desconto tem regras próprias. <button type="button" class="botao-link" data-ir="consultar">Pesquisar o meu produto</button></p>
+        </div>
+
+        <div class="cartao">
+          <h2>Palavras que você vai ver por aí</h2>
+          <dl class="glossario">
+            <dt>CBS</dt>
+            <dd>Contribuição sobre Bens e Serviços. É o imposto federal novo, no lugar do PIS e da Cofins.</dd>
+            <dt>IBS</dt>
+            <dd>Imposto sobre Bens e Serviços. Vai para o estado e a cidade, no lugar do ICMS e do ISS.</dd>
+            <dt>DAS</dt>
+            <dd>A guia única mensal de quem é MEI ou do Simples Nacional.</dd>
+            <dt>Simples puro e Simples híbrido</dt>
+            <dd>No puro, CBS e IBS ficam dentro da guia do Simples. No híbrido, a empresa continua no Simples, mas paga CBS e IBS por fora e passa o crédito cheio para o cliente.</dd>
+            <dt>Split payment</dt>
+            <dd>O banco separa o imposto na hora do pagamento e manda direto para o governo. <button type="button" class="botao-link" data-ir="cronograma/split">Ver com exemplo</button></dd>
+            <dt>NCM</dt>
+            <dd>É o "RG" do produto: um código de 8 números que diz exatamente o que ele é. Aparece na nota fiscal. Você não precisa decorar: é só pesquisar pelo nome aqui na calculadora.</dd>
+            <dt>NBS</dt>
+            <dd>O mesmo que o NCM, mas para serviços (9 números).</dd>
+            <dt>Benefício ou redução</dt>
+            <dd>Alguns produtos e serviços pagam menos imposto por lei: itens da cesta básica (imposto zero), educação e saúde (60% menos), entre outros. A calculadora avisa quando o seu produto pode ter um benefício.</dd>
+            <dt>Crédito</dt>
+            <dd>Quando uma empresa compra de você, ela pode descontar o imposto que pagou nessa compra dos impostos que ela mesma deve. Por isso, vender para empresas fica mais vantajoso para elas.</dd>
+            <dt>Imposto Seletivo</dt>
+            <dd>Um imposto extra para produtos que fazem mal à saúde ou ao meio ambiente, como bebidas e cigarros. Só quem fabrica ou importa paga, uma única vez.</dd>
+          </dl>
+          <details class="so-tecnico mais-tecnico">
+            <summary>Termos técnicos (CST e cClassTrib)</summary>
+            <dl class="glossario">
+              <dt>CST e cClassTrib</dt>
+              <dd>CST é a situação tributária (000 = tributação integral, 200 = alíquota reduzida). cClassTrib é a classificação detalhada de 6 dígitos que indica o motivo legal. Os 3 primeiros dígitos do cClassTrib são o CST.</dd>
+            </dl>
+          </details>
+        </div>
+
+        <div class="cartao aviso-legal">
+          <h2>Importante</h2>
+          <p>Este site <strong>não é da Receita Federal</strong> nem do governo. As simulações de preço usam o motor de cálculo aberto que a Receita publicou; o cronograma, o guia e o comparador de regimes foram montados à parte, com as fontes indicadas em cada área.</p>
+          <p>As porcentagens de 2027 são as oficiais. As de 2028 em diante são estimativas. Os resultados servem para <strong>planejar</strong> e não substituem a orientação de um contador.</p>
+          <p>Nomes de clientes e simulações ficam só no seu navegador. Para calcular, enviamos apenas a data, a cidade, os códigos e os valores, sem nomes.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <span>Simulação para planejamento. Não é um site oficial e não substitui a orientação de um contador. <button type="button" class="botao-link" data-ir="cronograma/fontes">Fontes</button></span>
+    <span id="versao-rodape"></span>
+  </footer>
+
+  <template id="tpl-item">
+    <div class="item">
+      <div class="item-cabecalho">
+        <span class="item-tipo"></span>
+        <input type="text" class="in-nome" aria-label="Nome do item" placeholder="Nome do item">
+        <button type="button" class="botao-icone item-duplicar" title="Duplicar" aria-label="Duplicar item">⧉</button>
+        <button type="button" class="botao-icone item-remover" title="Remover" aria-label="Remover item">✕</button>
+      </div>
+
+      <div class="item-oficial">
+        <span class="oficial-texto"></span>
+        <button type="button" class="botao-link item-trocar">Trocar</button>
+      </div>
+      <div class="item-conferir aviso" hidden>Escolhemos este código pelo nome. Confira se é o seu produto; se não for, use "Trocar". <button type="button" class="botao-link">Está certo</button></div>
+      <div class="item-troca autocompletar" hidden>
+        <input type="search" class="in-troca" autocomplete="off" placeholder="Pesquise outro produto ou serviço">
+        <ul class="sugestoes sugestoes-grandes" hidden></ul>
+      </div>
+
+      <div class="item-beneficio"></div>
+
+      <div class="item-preco">
+        <div class="segmentado" role="radiogroup" aria-label="Como você quer informar o preço">
+          <button type="button" data-modo="receber">Quero receber</button>
+          <button type="button" data-modo="cobrar">Vou cobrar do cliente</button>
+        </div>
+        <div class="linha-preco">
+          <span class="moeda-prefixo">R$</span>
+          <input type="text" class="in-valor" inputmode="decimal" placeholder="0,00" aria-label="Valor em reais">
+        </div>
+        <small class="dica-preco"></small>
+      </div>
+
+      <div class="bloco-is" hidden>
+        <div class="bloco-is-titulo">Este produto tem <strong>Imposto Seletivo</strong>, cobrado só de quem fabrica ou importa. O que você faz?</div>
+        <div class="segmentado papel-is" role="radiogroup" aria-label="Sua posição na venda">
+          <button type="button" role="radio" data-papel="revenda">Só revendo</button>
+          <button type="button" role="radio" data-papel="fabrica">Fabrico ou importo</button>
+        </div>
+        <div class="linha-is">
+          <label>Porcentagem do Imposto Seletivo (%)
+            <input type="number" class="in-is-aliq" min="0" max="100" step="0.01" placeholder="Ex.: 4,2">
+          </label>
+        </div>
+        <small class="dica-is"></small>
+      </div>
+      <div class="aviso-is-2026 pequeno" hidden>ℹ A partir de 1º de março de 2027, quem fabrica ou importa este produto também paga o Imposto Seletivo.</div>
+      <div class="aviso-is-base pequeno" hidden></div>
+
+      <div class="item-tecnico so-tecnico">
+        <div class="campos campos-item">
+          <label class="campo-codigo"><span class="rotulo-codigo"></span>
+            <div class="autocompletar">
+              <input type="text" class="in-codigo" autocomplete="off">
+              <ul class="sugestoes" hidden></ul>
+            </div>
+          </label>
+          <label class="campo-class">Classificação tributária (cClassTrib)
+            <div class="autocompletar">
+              <input type="text" class="in-class" autocomplete="off" placeholder="Código ou motivo">
+              <ul class="sugestoes" hidden></ul>
+            </div>
+            <small class="info-class"></small>
+          </label>
+          <label class="campo-qtd">Quantidade
+            <input type="number" class="in-qtd" min="0" step="any" value="1">
+          </label>
+          <label class="campo-unidade">Unidade
+            <select class="in-unidade">
+              <option value="UN">UN (unidade)</option>
+              <option value="KG">KG (quilo)</option>
+              <option value="LT">LT (litro)</option>
+              <option value="M">M (metro)</option>
+              <option value="M2">M2 (metro²)</option>
+              <option value="M3">M3 (metro³)</option>
+              <option value="CX">CX (caixa)</option>
+              <option value="PC">PC (peça)</option>
+            </select>
+          </label>
+          <label class="campo-is-class">Classificação do Imposto Seletivo
+            <select class="in-is-class"></select>
+          </label>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <noscript><p style="padding:1rem">Esta calculadora precisa de JavaScript ligado no navegador.</p></noscript>
+  <script src="conteudo.js"></script>
+  <script src="app.js"></script>
+  <script src="guia.js"></script>
+</body>
+</html>

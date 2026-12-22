@@ -1,0 +1,9 @@
+# Código oficial da Receita Federal: é baixado do repositório original (ver README.md)
+calculadora-rtc-regime-regular/
+# Configurações e arquivos locais
+.claude/
+.vercel/
+target/
+*.class
+*.log
+.env*
