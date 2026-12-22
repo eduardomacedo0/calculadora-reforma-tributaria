@@ -4,7 +4,7 @@
 FROM eclipse-temurin:25-jdk AS build
 ARG REPO=https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git
 ARG COMMIT=0d4b073da96db8d015e50736d1552bbc7623224e
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 RUN git init -q . && git fetch -q --depth 1 "$REPO" "$COMMIT" && git checkout -q FETCH_HEAD
 RUN mkdir -p calculadora/db \
