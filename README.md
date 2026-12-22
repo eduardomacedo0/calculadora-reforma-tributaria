@@ -1,5 +1,7 @@
 # Calculadora da Reforma Tributária para empresas e contadores
 
+**Acesse: https://calculadora-reforma-tributaria-psi.vercel.app**
+
 Ferramenta gratuita, em português simples, para entender e simular a reforma tributária brasileira (CBS, IBS e Imposto Seletivo, LC 214/2025).
 
 > **Este projeto não é da Receita Federal nem de nenhum órgão do governo.** Ele usa o motor de cálculo que a Receita publicou com licença MIT. Os resultados servem para planejamento e não substituem a orientação de um contador.
